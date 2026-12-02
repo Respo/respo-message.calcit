@@ -5,6 +5,10 @@
 
 Demo http://repo.respo-mvc.org/message.calcit/
 
+### 0.4.16（候选）
+
+配对 Calcit / `@calcit/procs` 0.57.0、正式 Respo 0.20.7、UI 0.16.12 和 JS-FFI 0.2.34。公开消息接口与行为不变；正式标签发布后重新安装依赖并生成 JS。
+
 ### 0.4.15（候选）
 
 配对 Calcit / `@calcit/procs` 0.53.0、Respo 0.20.5、UI 0.16.11 和 JS-FFI 0.2.31。公开消息接口与行为不变；正式标签发布后重新安装并生成 JS。
