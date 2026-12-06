@@ -406,9 +406,9 @@
         'detect-cdn? $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn detect-cdn? ()
             cond
-                exists? js/window
+                calcit.js/exists? js/window
                 , false
-              (exists? js/process) (&= |true js/process.env.cdn)
+              (calcit.js/exists? js/process) (&= |true js/process.env.cdn)
               true false
           :examples $ []
           :schema $ quote $ Fn (-> Bool) (:features :js-ffi)
@@ -417,9 +417,9 @@
             let
                 debug? false
               cond
-                  exists? js/window
+                  calcit.js/exists? js/window
                   , debug?
-                (exists? js/process)
+                (calcit.js/exists? js/process)
                   not $ &= |true js/process.env.release
                 true true
           :examples $ []
