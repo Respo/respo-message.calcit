@@ -334,12 +334,22 @@
                     keyed-component
                       read-coord-key $ match (get message :id)
                         (:some id)
-                          match (nil->option id)
-                            (:some present)
-                              match (try-decode-map-as present Bool)
-                                (:ok b) (if b present |)
-                                (:err _) present
-                            (:none) |
+                          match (try-decode-map-as id respo.schema/CoordKey)
+                            (:ok k) k
+                            (:err _)
+                              match
+                                try-decode-map-as id $ Option String
+                                (:ok opt)
+                                  match opt
+                                    (:some s) s
+                                    (:none) |
+                                (:err _)
+                                  match (nil->option id)
+                                    (:some present)
+                                      match (try-decode-map-as present Bool)
+                                        (:ok b) (if b present |)
+                                        (:err _) present
+                                    (:none) |
                         (:none) |
                       comp-message idx message options on-remove!
           :examples $ []
