@@ -72,13 +72,8 @@
         %{} 'CodeEntry (:doc |)
           :code $ quote $ defcomp comp-container (store)
             let
-                messages $ match (get store :messages)
-                  (:some value)
-                    match (nil->option value)
-                      (:some present)
-                        decode-map-as present $ Map String Dynamic
-                      (:none) ({})
-                  (:none) ({})
+                messages $ decode-map-as (:messages store)
+                  Map String $ Map Tag schema/MessageField
               div
                 {}
                   :class-name $ str-spaced css/global css/fullscreen
@@ -88,11 +83,16 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
                         let
                             new-token $ generate-id!
-                          d! $ schema/Op :message/create $ &merge schema/message
-                            {} (:token new-token)
-                              :text $ lorem-ipsum/loremIpsum
+                            lorem-text $
+                              js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
+                            payload $ -> (schema/default-message) (.assoc :token new-token) (.assoc :text lorem-text)
+                          d! $ schema/Op :message/create payload
                           browser/set-timeout!
                             fn ()
                               d! $ schema/Op :message/remove-one $ {} (:token new-token)
@@ -104,17 +104,24 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
                         d! $ schema/Op :message/clear
                     <> |Clear
                 comp-messages messages
                   {} $ :bottom? false
                   fn (info d!)
+                    hint-fn $ Fn (Map Tag schema/MessageField)
+                      Fn schema/Op $ -> Unit
+                      -> Unit
                     d! $ schema/Op :message/remove-one info
                 if config/dev?
-                  Some $ comp-inspect |messages messages $ {}
-                  , None
+                  comp-inspect |messages messages $ {}
+                  , nil
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic Dynamic) (-> respo.schema/Component) (:features :js-ffi :state)
+          :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-message.comp.container
           :require
@@ -151,7 +158,7 @@
                       {} $ :bottom $ str
                         + 8 $ * idx 40
                         , |px
-                      {} (:top 8)
+                      {} (:top |8px)
                         :transform $ str "|translate(0," (* idx 40) "|px)"
                     :on-click $ fn (e d!)
                       hint-fn $ Fn respo.schema/RespoEvent
@@ -166,8 +173,8 @@
                       , &unit
                   <> message-text
           :examples $ []
-          :schema $ quote $ Fn Number (Map Dynamic Dynamic) (Map Dynamic OptionValue)
-            Fn (Map Tag Dynamic)
+          :schema $ quote $ Fn Number (Map Tag schema/MessageField) (Map Tag OptionValue)
+            Fn (Map Tag schema/MessageField)
               Fn *dispatch-op $ -> Unit
               -> R
             -> respo.schema/Component
@@ -234,7 +241,7 @@
                   (:none) ({})
               (:none) ({})
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic MessageValue)
+          :schema $ quote $ Fn (Map Tag MessageValue)
             -> $ Map Tag respo-ui.schema/InlineStyleValue
             :generics MessageValue
             :features :js-ffi
@@ -259,7 +266,7 @@
                   (:none) |
               (:none) |
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic MessageValue) (-> String) (:generics MessageValue)
+          :schema $ quote $ Fn (Map Tag MessageValue) (-> String) (:generics MessageValue)
           :tests $ [] $ %{} 'TestEntry (:name |normalizes-text-values)
             :code $ quote $ do
               assert= |hello $ message-text-of $ {} (:text |hello)
@@ -320,19 +327,29 @@
                   {} (:position :fixed) (:top 0) (:right 0)
                 -> (message-entries messages)
                   sort $ fn (message m)
-                    hint-fn $ Fn (Map Dynamic Dynamic) (Map Dynamic Dynamic) (-> Number)
+                    hint-fn $ Fn (Map Tag schema/MessageField) (Map Tag schema/MessageField) (-> Number)
                     - (message-time m) (message-time message)
                   map-indexed $ fn (idx message)
-                    hint-fn $ Fn Number (Map Dynamic Dynamic) (-> respo.schema/ChildPair)
+                    hint-fn $ Fn Number (Map Tag schema/MessageField) (-> respo.schema/ChildPair)
                     keyed-component
                       read-coord-key $ match (get message :id)
                         (:some id)
-                          match (nil->option id)
-                            (:some present)
-                              match (try-decode-map-as present Bool)
-                                (:ok b) (if b present |)
-                                (:err _) present
-                            (:none) |
+                          match (try-decode-map-as id respo.schema/CoordKey)
+                            (:ok k) k
+                            (:err _)
+                              match
+                                try-decode-map-as id $ Option String
+                                (:ok opt)
+                                  match opt
+                                    (:some s) s
+                                    (:none) |
+                                (:err _)
+                                  match (nil->option id)
+                                    (:some present)
+                                      match (try-decode-map-as present Bool)
+                                        (:ok b) (if b present |)
+                                        (:err _) present
+                                    (:none) |
                         (:none) |
                       comp-message idx message options on-remove!
           :examples $ []
@@ -342,30 +359,25 @@
             quote $ respo-message.comp.messages/comp-messages ({})
               {} $ :bottom? false
               fn (info d!) &unit
-          :schema $ quote $ Fn (Map String Entry) (Map Dynamic OptionValue)
-            Fn (Map Tag Dynamic)
+          :schema $ quote $ Fn (Map String Entry) (Map Tag OptionValue)
+            Fn (Map Tag schema/MessageField)
               Fn *dispatch-op $ -> Unit
               -> R
             -> respo.schema/Component
             :generics Entry OptionValue R
         'message-entries $ %{} 'CodeEntry (:doc "|去重并校验消息条目为 map。")
           :code $ quote $ defn message-entries (messages)
-            foldl
-              .to-list $ foldl (&map:vals messages) (#{}) &include
-              []
-              defn %message-entry (acc message)
-                hint-fn $ Fn
-                  List $ Map Dynamic Dynamic
-                  , Entry $ ->
-                    List $ Map Dynamic Dynamic
+            .to-list $ .to-set $ map (&map:vals messages)
+              fn (message)
+                hint-fn $ Fn Entry $ -> (Map Tag schema/MessageField)
                 match
-                  try-decode-map-as message $ Map Dynamic Dynamic
-                  (:ok decoded) (.append acc decoded)
+                  try-decode-map-as message $ Map Tag schema/MessageField
+                  (:ok decoded) decoded
                   (:err reason)
                     raise $ str "|respo-message expected each message as a map: " reason
           :examples $ []
           :schema $ quote $ Fn (Map String Entry)
-            -> $ List $ Map Dynamic Dynamic
+            -> $ List $ Map Tag schema/MessageField
             :generics Entry
           :tests $ [] $ %{} 'TestEntry (:name |deduplicates-equal-messages)
             :code $ quote $ assert= 2
@@ -383,7 +395,7 @@
                   (:err _) 0
               (:none) 0
           :examples $ []
-          :schema $ quote $ Fn (Map Dynamic MessageValue) (-> Number) (:generics MessageValue)
+          :schema $ quote $ Fn (Map Tag MessageValue) (-> Number) (:generics MessageValue)
           :tests $ [] $ %{} 'TestEntry (:name |defaults-non-numeric-time-to-zero)
             :code $ quote $ do
               assert= 42 $ message-time $ {} (:time 42)
@@ -397,6 +409,7 @@
             respo.core :refer $ defcomp keyed-> keyed-component div span <>
             respo-message.comp.message :refer $ comp-message
             respo.util.list :refer $ read-coord-key
+            respo-message.schema :as schema
     'respo-message.config $ %{} 'FileEntry
       :defs $ {}
         'cdn? $ %{} 'CodeEntry (:doc |)
@@ -440,7 +453,7 @@
         '*store $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defref *store schema/store
           :examples $ []
-          :schema $ quote $ Ref (Map Tag Dynamic)
+          :schema $ quote $ Ref schema/Store
         'dispatch! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
@@ -458,7 +471,8 @@
             add-watch! *store :changes $ fn (store prev) (render-app! render!)
             browser/set-timeout!
               fn () $ dispatch! $ schema/Op :message/create
-                {} $ :text $ lorem-ipsum/loremIpsum
+                {} $ :text $
+                  js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
               , 0
             println "|app started!"
             , &unit
@@ -474,29 +488,20 @@
             let
                 store @*store
                 apply-action $ fn (action payload)
-                  hint-fn $ Fn Tag (Map Tag Dynamic)
-                    -> $ Map Tag Dynamic
-                  let
-                      messages $ match (get store :messages)
-                        (:some value)
-                          match (nil->option value)
-                            (:some present)
-                              decode-map-as present $ Map Dynamic Dynamic
-                            (:none) ({})
-                        (:none) ({})
-                    .assoc store :messages $ update-messages messages action payload op-id op-time
+                  hint-fn $ Fn Tag (Map Tag schema/MessageField) (-> schema/Store)
+                  .assoc store :messages $ update-messages (:messages store) action payload op-id op-time
               match op
                 (:message/create payload) (apply-action action/create payload)
                 (:message/remove-one payload) (apply-action action/remove-one payload)
                 (:message/clear)
                   apply-action action/clear $ {}
                 (:states cursor state)
-                  decode-map-as (update-states store cursor state) (Map Tag Dynamic)
+                  .assoc store :states $ decode-map-as
+                    respo.cursor/update-state-tree (:states store) cursor state
+                    Map respo.schema/CoordKey schema/StateValue
                 _ $ do (eprintln "|Unhandled operation:" op) store
           :examples $ []
-          :schema $ quote $ Fn schema/Op String Number
-            -> $ Map Tag Dynamic
-            :features :io :js-ffi :state
+          :schema $ quote $ Fn schema/Op String Number (-> schema/Store) (:features :io :js-ffi :state)
           :tests $ []
             %{} 'TestEntry (:name |clear-without-payload)
               :code $ quote $ assert= ({})
@@ -505,14 +510,15 @@
                   , :messages
               :tags $ #{} :fast :unit
             %{} 'TestEntry (:name |create-with-payload)
-              :code $ quote $ assert= |Hello
-                .unwrap-or
-                  get-in
-                    next-store-of
-                      :: action/create $ {} $ :text |Hello
-                      , |id-1 123
-                    [] :messages |id-1 :text
-                  , nil
+              :code $ quote $ let
+                  store $ next-store-of
+                    schema/Op :message/create $ {} $ :text |Hello
+                    , |id-1 123
+                assert= (Some |Hello)
+                  match
+                    get (:messages store) |id-1
+                    (:some msg) (get msg :text)
+                    (:none) None
               :tags $ #{} :fast :unit
             %{} 'TestEntry (:name |typed-remove-one)
               :code $ quote $ let
@@ -533,17 +539,18 @@
             %{} 'TestEntry (:name |typed-states)
               :code $ quote $ assert= (Result :ok false)
                 get-in
-                  next-store-of
+                  :states $ next-store-of
                     schema/Op :states ([] :panel) false
                     , |id-states 1
-                  [] :states :panel :data
+                  [] :panel :data
               :tags $ #{} :fast :unit
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! () (clear-cache!) (render-app! render!) (println "|Code update.")
             dispatch! $ schema/Op :message/create $ {}
-              :text $ lorem-ipsum/loremIpsum
+              :text $
+                js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! (renderer)
             renderer (mount-target) (comp-container @*store)
@@ -573,13 +580,17 @@
             respo.ffi.browser :as dom
     'respo-message.schema $ %{} 'FileEntry
       :defs $ {}
+        'MessageField $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defunion MessageField Bool Number String Tag (List MessageField) (Map Tag respo-ui.schema/InlineStyleValue) (Option String)
+          :examples $ []
+          :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the message demo, bound to the :dispatch-op type slot. Message actions carry an optional payload map; :states carries the Respo cursor update."
           :code $ quote $ defenum Op
             :states (List respo.schema/CoordKey) StateValue
-            :message/create $ Map Tag Dynamic
+            :message/create $ Map Tag MessageField
             :message/clear
-            :message/remove-one $ Map Tag Dynamic
+            :message/remove-one $ Map Tag MessageField
           :examples $ [] $ quote (%:: respo-message.schema/Op :message/clear)
           :schema $ quote EnumDef
         'StateValue $ %{} 'CodeEntry
@@ -587,28 +598,43 @@
           :code $ quote $ defunion StateValue Bool Number String Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
           :examples $ []
           :schema $ quote UnionDef
+        'Store $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defstruct Store
+            :messages $ Map respo.schema/CoordKey $ Map Tag MessageField
+            :states $ Map respo.schema/CoordKey StateValue
+          :examples $ []
+          :schema $ quote StructDef
+        'default-message $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn default-message ()
+            decode-map-as
+              {} (:id None) (:token None) (:text |) (:time 0)
+                :style $ {}
+              Map Tag respo-message.schema/MessageField
+          :examples $ []
+          :schema $ quote $ Fn
+            -> $ Map Tag MessageField
         'message $ %{} 'CodeEntry
           :doc "|Schema definition for a message object. Contains :id (auto-generated), :token (optional user-defined), :text (message content), :time (creation timestamp), and :style (custom CSS styles)."
           :code $ quote $ def message
-            {} (:id nil) (:token nil) (:text |) (:time 0)
-              :style $ {}
+            decode-map-as
+              {} (:id None) (:token None) (:text |) (:time 0)
+                :style $ {}
+              Map Tag MessageField
           :examples $ []
             quote $ &merge schema/message $ {} (:text |Hello) (:token |msg-1)
             quote $ &merge schema/message $ {} (:text "|Error occurred")
               :style $ {} $ :background-color (hsl 0 80 60)
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote $ Map Tag MessageField
         'store $ %{} 'CodeEntry
           :doc "|Schema definition for the message store. Contains :messages (hashmap of messages by id) and :states (component states storage)."
           :code $ quote $ def store
-            {}
-              :messages $ {}
-              :states $ {}
+            Store :messages ({}) :states $ {}
           :examples $ []
             quote $ schema/store
             quote $ &merge schema/store $ {}
               :messages $ {} $ |msg-1
                 {} $ :text |Hello
-          :schema $ quote $ Map Tag Dynamic
+          :schema $ quote Store
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-message.schema
     'respo-message.updater $ %{} 'FileEntry
@@ -620,24 +646,35 @@
                 &= op action/clear
                 {}
               (&= op action/create)
-                .assoc messages op-id $ &merge
-                  &merge schema/message $ decode-map-as op-data $ Map Tag Dynamic
-                  {} (:id op-id) (:time op-time)
+                .assoc messages op-id $ ->
+                  &merge (schema/default-message)
+                    decode-map-as op-data $ Map Tag schema/MessageField
+                  .assoc :id op-id
+                  .assoc :time op-time
               (&= op action/remove-one)
                 let
                     data $ match
-                      try-decode-map-as op-data $ Map Dynamic Dynamic
+                      try-decode-map-as op-data $ Map Tag schema/MessageField
                       (:ok m) m
                       (:err _) (raise "|respo-message expected a removal payload map")
                     non-falsey-option $ fn (opt)
+                      hint-fn $ Fn (Option schema/MessageField)
+                        -> $ Option schema/MessageField
                       match opt
                         (:some value)
                           match (nil->option value)
                             (:some present)
-                              match (try-decode-map-as present Bool)
-                                (:ok b)
-                                  if b (Some present) None
-                                (:err _) (Some present)
+                              match
+                                try-decode-map-as present $ Option String
+                                (:ok opt-str)
+                                  match opt-str
+                                    (:some _) (Some present)
+                                    (:none) None
+                                (:err _)
+                                  match (try-decode-map-as present Bool)
+                                    (:ok b)
+                                      if b (Some present) None
+                                    (:err _) (Some present)
                             (:none) None
                         (:none) None
                     token $ non-falsey-option $ get data :token
@@ -646,19 +683,16 @@
                     (:some token-value)
                       filter-map-kv messages $ fn (key message)
                         if
-                          = (Some token-value)
-                            get
-                              match
-                                try-decode-map-as message $ Map Dynamic Dynamic
-                                (:ok m) m
-                                (:err _) (raise "|respo-message expected each message as a map")
-                              , :token
+                          = (Some token-value) (get message :token)
                           MapEntryDecision :drop
                           MapEntryDecision :keep key message
                     (:none)
                       match message-id
-                        (:some id) (.dissoc messages id)
-                        (:none) (.dissoc messages nil)
+                        (:some id)
+                          match (try-decode-map-as id respo.schema/CoordKey)
+                            (:ok key) (.dissoc messages key)
+                            (:err _) messages
+                        (:none) messages
               true messages
           :examples $ []
             quote $ assert= 1 $ count
@@ -669,9 +703,11 @@
               respo-message.updater/update-messages
                 {} $ :id-1 $ {} (:text |Old)
                 , respo-message.action/clear nil |id-2 1234567891
-          :schema $ quote $ Fn (Map Dynamic Dynamic) Action Payload Id Timestamp
-            -> $ Map Dynamic Dynamic
-            :generics Action Payload Id Timestamp
+          :schema $ quote $ Fn
+            Map respo.schema/CoordKey $ Map Tag schema/MessageField
+            , Action Payload respo.schema/CoordKey Number
+              -> $ Map respo.schema/CoordKey $ Map Tag schema/MessageField
+              :generics Action Payload
           :tests $ []
             %{} 'TestEntry (:name |creates-message)
               :code $ quote $ assert= 1
@@ -690,18 +726,24 @@
             %{} 'TestEntry (:name |falsey-token-removes-only-requested-id)
               :code $ quote $ let
                   check $ fn (token)
-                    hint-fn $ Fn Dynamic $ -> Unit
+                    hint-fn $ Fn schema/MessageField $ -> Unit
                     let
                         messages $ {}
-                          :a $ {} (:id :a) (:token token)
-                          :b $ {} (:id :b) (:token token)
+                          :a $ decode-map-as
+                            {} (:id :a) (:token token)
+                            Map Tag schema/MessageField
+                          :b $ decode-map-as
+                            {} (:id :b) (:token token)
+                            Map Tag schema/MessageField
                         expected $ {} $ :b
-                          {} (:id :b) (:token token)
+                          decode-map-as
+                            {} (:id :b) (:token token)
+                            Map Tag schema/MessageField
                       assert= expected $ update-messages messages action/remove-one
                         {} (:id :a) (:token token)
                         , |op 0
                       , &unit
-                check nil
+                check None
                 check false
               :tags $ #{} :fast :unit
       :ns $ %{} 'NsEntry (:doc |)

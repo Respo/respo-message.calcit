@@ -23,8 +23,9 @@ try {
     assert.equal(message_action_$q_(other), false);
   }
   const { make_string } = await load('respo.render.html');
+  const { store } = await load('respo-message.schema');
   const { comp_container } = await load('respo-message.comp.container');
-  assert.match(make_string(comp_container(c._$n__$M_())), /Try/);
+  assert.match(make_string(comp_container(store)), /Try/);
   const t = c.init_tags(['text', 'time', 'id', 'bottom?']);
   const duplicateMessages = c._$n__$M_(
     'first', c._$n__$M_(t.id, 'same', t.text, 'hello'),
