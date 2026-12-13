@@ -83,11 +83,16 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
                         let
                             new-token $ generate-id!
-                          d! $ schema/Op :message/create $ &merge schema/message
-                            {} (:token new-token)
-                              :text $ lorem-ipsum/loremIpsum
+                            lorem-text $
+                              js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
+                            payload $ -> (schema/default-message) (.assoc :token new-token) (.assoc :text lorem-text)
+                          d! $ schema/Op :message/create payload
                           browser/set-timeout!
                             fn ()
                               d! $ schema/Op :message/remove-one $ {} (:token new-token)
@@ -99,15 +104,22 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
+                        hint-fn $ Fn respo.schema/RespoEvent
+                          Fn schema/Op (-> Unit) (:features :io :state)
+                          -> Unit
+                          :features :io :state
                         d! $ schema/Op :message/clear
                     <> |Clear
                 comp-messages messages
                   {} $ :bottom? false
                   fn (info d!)
+                    hint-fn $ Fn (Map Tag schema/MessageField)
+                      Fn schema/Op $ -> Unit
+                      -> Unit
                     d! $ schema/Op :message/remove-one info
                 if config/dev?
-                  Some $ comp-inspect |messages messages $ {}
-                  , None
+                  comp-inspect |messages messages $ {}
+                  , nil
           :examples $ []
           :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi :state)
       :ns $ %{} 'NsEntry (:doc |)
@@ -146,7 +158,7 @@
                       {} $ :bottom $ str
                         + 8 $ * idx 40
                         , |px
-                      {} (:top 8)
+                      {} (:top |8px)
                         :transform $ str "|translate(0," (* idx 40) "|px)"
                     :on-click $ fn (e d!)
                       hint-fn $ Fn respo.schema/RespoEvent
@@ -345,17 +357,12 @@
             :generics Entry OptionValue R
         'message-entries $ %{} 'CodeEntry (:doc "|去重并校验消息条目为 map。")
           :code $ quote $ defn message-entries (messages)
-            foldl
-              .to-list $ foldl (&map:vals messages) (#{}) &include
-              []
-              defn %message-entry (acc message)
-                hint-fn $ Fn
-                  List $ Map Tag schema/MessageField
-                  , Entry $ ->
-                    List $ Map Tag schema/MessageField
+            .to-list $ .to-set $ map (&map:vals messages)
+              fn (message)
+                hint-fn $ Fn Entry $ -> (Map Tag schema/MessageField)
                 match
                   try-decode-map-as message $ Map Tag schema/MessageField
-                  (:ok decoded) (.append acc decoded)
+                  (:ok decoded) decoded
                   (:err reason)
                     raise $ str "|respo-message expected each message as a map: " reason
           :examples $ []
@@ -454,7 +461,8 @@
             add-watch! *store :changes $ fn (store prev) (render-app! render!)
             browser/set-timeout!
               fn () $ dispatch! $ schema/Op :message/create
-                {} $ :text $ lorem-ipsum/loremIpsum
+                {} $ :text $
+                  js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
               , 0
             println "|app started!"
             , &unit
@@ -478,7 +486,9 @@
                 (:message/clear)
                   apply-action action/clear $ {}
                 (:states cursor state)
-                  decode-map-as (update-states store cursor state) schema/Store
+                  .assoc store :states $ decode-map-as
+                    respo.cursor/update-state-tree (:states store) cursor state
+                    Map respo.schema/CoordKey schema/StateValue
                 _ $ do (eprintln "|Unhandled operation:" op) store
           :examples $ []
           :schema $ quote $ Fn schema/Op String Number (-> schema/Store) (:features :io :js-ffi :state)
@@ -527,9 +537,10 @@
         'reload! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn reload! () (clear-cache!) (render-app! render!) (println "|Code update.")
             dispatch! $ schema/Op :message/create $ {}
-              :text $ lorem-ipsum/loremIpsum
+              :text $
+                js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
           :examples $ []
-          :schema $ quote $ Fn (-> Unit) (:features :io :state)
+          :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
         'render-app! $ %{} 'CodeEntry (:doc |)
           :code $ quote $ defn render-app! (renderer)
             renderer (mount-target) (comp-container @*store)
@@ -560,7 +571,7 @@
     'respo-message.schema $ %{} 'FileEntry
       :defs $ {}
         'MessageField $ %{} 'CodeEntry (:doc |)
-          :code $ quote $ defunion MessageField Bool Number String Tag (Map Tag respo-ui.schema/InlineStyleValue) (Option String)
+          :code $ quote $ defunion MessageField Bool Number String Tag (List MessageField) (Map Tag respo-ui.schema/InlineStyleValue) (Option String)
           :examples $ []
           :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry
@@ -583,11 +594,20 @@
             :states $ Map respo.schema/CoordKey StateValue
           :examples $ []
           :schema $ quote StructDef
+        'default-message $ %{} 'CodeEntry (:doc |)
+          :code $ quote $ defn default-message ()
+            decode-map-as
+              {} (:id None) (:token None) (:text |) (:time 0)
+                :style $ {}
+              Map Tag respo-message.schema/MessageField
+          :examples $ []
+          :schema $ quote $ Fn
+            -> $ Map Tag MessageField
         'message $ %{} 'CodeEntry
           :doc "|Schema definition for a message object. Contains :id (auto-generated), :token (optional user-defined), :text (message content), :time (creation timestamp), and :style (custom CSS styles)."
           :code $ quote $ def message
             decode-map-as
-              {} (:id nil) (:token nil) (:text |) (:time 0)
+              {} (:id None) (:token None) (:text |) (:time 0)
                 :style $ {}
               Map Tag MessageField
           :examples $ []
@@ -616,9 +636,11 @@
                 &= op action/clear
                 {}
               (&= op action/create)
-                .assoc messages op-id $ &merge
-                  &merge schema/message $ decode-map-as op-data $ Map Tag schema/MessageField
-                  {} (:id op-id) (:time op-time)
+                .assoc messages op-id $ ->
+                  &merge (schema/default-message)
+                    decode-map-as op-data $ Map Tag schema/MessageField
+                  .assoc :id op-id
+                  .assoc :time op-time
               (&= op action/remove-one)
                 let
                     data $ match
