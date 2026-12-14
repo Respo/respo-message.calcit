@@ -365,16 +365,24 @@
               -> R
             -> respo.schema/Component
             :generics Entry OptionValue R
+        'decode-message-entry $ %{} 'CodeEntry (:doc "|Validate one message entry map.")
+          :code $ quote $ defn decode-message-entry (message)
+            match
+              try-decode-map-as message $ Map Tag schema/MessageField
+              (:ok decoded) decoded
+              (:err reason)
+                raise $ str "|respo-message expected each message as a map: " reason
+          :examples $ []
+          :schema $ quote $ Fn Entry
+            -> $ Map Tag schema/MessageField
+            :generics Entry
+          :tags $ #{} :internal
         'message-entries $ %{} 'CodeEntry (:doc "|去重并校验消息条目为 map。")
           :code $ quote $ defn message-entries (messages)
             .to-list $ .to-set $ map (&map:vals messages)
               fn (message)
                 hint-fn $ Fn Entry $ -> (Map Tag schema/MessageField)
-                match
-                  try-decode-map-as message $ Map Tag schema/MessageField
-                  (:ok decoded) decoded
-                  (:err reason)
-                    raise $ str "|respo-message expected each message as a map: " reason
+                decode-message-entry message
           :examples $ []
           :schema $ quote $ Fn (Map String Entry)
             -> $ List $ Map Tag schema/MessageField
@@ -461,6 +469,7 @@
                 op-id $ generate-id!
                 op-time $ shared/now-ms
               reset! *store $ next-store-of op op-id op-time
+              render-app! render!
               , &unit
           :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
@@ -468,7 +477,6 @@
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             render-app! render!
-            add-watch! *store :changes $ fn (store prev) (render-app! render!)
             browser/set-timeout!
               fn () $ dispatch! $ schema/Op :message/create
                 {} $ :text $
