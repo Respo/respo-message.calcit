@@ -10,7 +10,7 @@
     "check:render": "node check-message-render.mjs"
   },
   "dependencies": {
-    "@calcit/procs": "0.62.0-rc.1"
+    "@calcit/procs": "0.62.0"
   },
   "devDependencies": {
     "lorem-ipsum": "^2.0.8",
