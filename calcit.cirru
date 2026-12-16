@@ -54,7 +54,12 @@
               assert= true $ message-action? create
               assert= true $ message-action? remove-one
               assert= false $ message-action? :unknown-action
-              assert= false $ message-action? nil
+              assert= false $ message-action? $
+                fn ()
+                  hint-fn $ Fn
+                    -> $ JsNullish Number
+                    :features :js-ffi
+                  , nil
               assert= false $ message-action? false
               assert= false $ message-action? |message/create
             :tags $ #{} :unit
@@ -252,7 +257,12 @@
                     :outline-color $ Some :blue
                 assert= style $ message-style-of $ {} (:style style)
               assert= ({})
-                message-style-of $ {} $ :style nil
+                message-style-of $ {} $ :style
+                    fn ()
+                      hint-fn $ Fn
+                        -> $ JsNullish Number
+                        :features :js-ffi
+                      , nil
             :tags $ #{} :unit
         'message-text-of $ %{} 'CodeEntry (:doc "|读取消息文本，非字符串值按显示文本转换。")
           :code $ quote $ defn message-text-of (message)
@@ -266,11 +276,17 @@
                   (:none) |
               (:none) |
           :examples $ []
-          :schema $ quote $ Fn (Map Tag MessageValue) (-> String) (:generics MessageValue)
+          :schema $ quote $ Fn (Map Tag MessageValue) (-> String) (:generics MessageValue) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |normalizes-text-values)
             :code $ quote $ do
               assert= |hello $ message-text-of $ {} (:text |hello)
-              assert= | $ message-text-of $ {} (:text nil)
+              assert= | $ message-text-of $ {}
+                :text $
+                  fn ()
+                    hint-fn $ Fn
+                      -> $ JsNullish Number
+                      :features :js-ffi
+                    , nil
               assert= | $ message-text-of $ {}
               assert= |42 $ message-text-of $ {} (:text 42)
             :tags $ #{} :unit
@@ -287,13 +303,19 @@
           :schema $ quote $ Fn (Map Tag V) Tag (Option V)
             -> $ Map Tag V
             :generics V
+            :open :decode
           :tests $ [] $ %{} 'TestEntry (:name |skips-none-and-nil-values)
             :code $ quote $ let
                 base $ decode-map-as
                   {} $ :a 1
                   Map Tag Dynamic
               assert= base $ with-present base :id None
-              assert= base $ with-present base :id $ Some nil
+              assert= base $ with-present base :id $ Some
+                  fn ()
+                    hint-fn $ Fn
+                      -> $ JsNullish Number
+                      :features :js-ffi
+                    , nil
               assert= (assoc base :id 0)
                 with-present base :id $ Some 0
               assert= (assoc base :id false)
@@ -365,6 +387,7 @@
               -> R
             -> respo.schema/Component
             :generics Entry OptionValue R
+            :open :decode
         'decode-message-entry $ %{} 'CodeEntry (:doc "|Validate one message entry map.")
           :code $ quote $ defn decode-message-entry (message)
             match
@@ -407,7 +430,13 @@
           :tests $ [] $ %{} 'TestEntry (:name |defaults-non-numeric-time-to-zero)
             :code $ quote $ do
               assert= 42 $ message-time $ {} (:time 42)
-              assert= 0 $ message-time $ {} (:time nil)
+              assert= 0 $ message-time $ {}
+                :time $
+                  fn ()
+                    hint-fn $ Fn
+                      -> $ JsNullish Number
+                      :features :js-ffi
+                    , nil
               assert= 0 $ message-time $ {} (:time |bad)
               assert= 0 $ message-time $ {}
             :tags $ #{} :unit
@@ -513,9 +542,7 @@
           :tests $ []
             %{} 'TestEntry (:name |clear-without-payload)
               :code $ quote $ assert= ({})
-                .unwrap $ get
-                  next-store-of (:: action/clear) |id-clear 1
-                  , :messages
+                :messages $ next-store-of (schema/Op :message/clear) |id-clear 1
               :tags $ #{} :fast :unit
             %{} 'TestEntry (:name |create-with-payload)
               :code $ quote $ let
@@ -540,9 +567,7 @@
                       schema/Op :message/remove-one $ {} $ :token |remove-me
                       , |id-remove 2
                   reset! *store original
-                  assert=
-                    Some $ {}
-                    get result :messages
+                  assert= ({}) (:messages result)
               :tags $ #{} :fast :unit
             %{} 'TestEntry (:name |typed-states)
               :code $ quote $ assert= (Result :ok false)
@@ -716,6 +741,7 @@
             , Action Payload respo.schema/CoordKey Number
               -> $ Map respo.schema/CoordKey $ Map Tag schema/MessageField
               :generics Action Payload
+              :open :decode
           :tests $ []
             %{} 'TestEntry (:name |creates-message)
               :code $ quote $ assert= 1
