@@ -240,7 +240,7 @@
           :code $ quote $ defn message-style-of (message)
             match (get message :style)
               (:some style)
-                match (nil->option style)
+                match (js-nullish->option style)
                   (:some present)
                     decode-map-as present $ Map Tag respo-ui.schema/InlineStyleValue
                   (:none) ({})
@@ -268,12 +268,9 @@
           :code $ quote $ defn message-text-of (message)
             match (get message :text)
               (:some text)
-                match (nil->option text)
-                  (:some present)
-                    match (try-decode-map-as present String)
-                      (:ok s) s
-                      (:err _) (str present)
-                  (:none) |
+                if (nil? text) | $ match (try-decode-map-as text String)
+                  (:ok s) s
+                  (:err _) (str text)
               (:none) |
           :examples $ []
           :schema $ quote $ Fn (Map Tag MessageValue) (-> String) (:generics MessageValue) (:open :decode)
@@ -295,9 +292,7 @@
           :code $ quote $ defn with-present (m k value-option)
             match value-option
               (:some value)
-                match (nil->option value)
-                  (:some present) (assoc m k present)
-                  (:none) m
+                if (nil? value) m $ assoc m k value
               (:none) m
           :examples $ []
           :schema $ quote $ Fn (Map Tag V) Tag (Option V)
@@ -366,12 +361,9 @@
                                     (:some s) s
                                     (:none) |
                                 (:err _)
-                                  match (nil->option id)
-                                    (:some present)
-                                      match (try-decode-map-as present Bool)
-                                        (:ok b) (if b present |)
-                                        (:err _) present
-                                    (:none) |
+                                  match id
+                                    (Bool b) (if b id |)
+                                    _ id
                         (:none) |
                       comp-message idx message options on-remove!
           :examples $ []
@@ -570,8 +562,8 @@
                   assert= ({}) (:messages result)
               :tags $ #{} :fast :unit
             %{} 'TestEntry (:name |typed-states)
-              :code $ quote $ assert= (Result :ok false)
-                get-in
+              :code $ quote $ assert= (Some false)
+                respo.cursor/get-state-at
                   :states $ next-store-of
                     schema/Op :states ([] :panel) false
                     , |id-states 1
@@ -695,20 +687,14 @@
                         -> $ Option schema/MessageField
                       match opt
                         (:some value)
-                          match (nil->option value)
-                            (:some present)
-                              match
-                                try-decode-map-as present $ Option String
-                                (:ok opt-str)
-                                  match opt-str
-                                    (:some _) (Some present)
-                                    (:none) None
-                                (:err _)
-                                  match (try-decode-map-as present Bool)
-                                    (:ok b)
-                                      if b (Some present) None
-                                    (:err _) (Some present)
-                            (:none) None
+                          match value
+                            (Option opt-str)
+                              match opt-str
+                                (:some _) (Some value)
+                                (:none) None
+                            (Bool b)
+                              if b (Some value) None
+                            _ $ Some value
                         (:none) None
                     token $ non-falsey-option $ get data :token
                     message-id $ non-falsey-option $ get data :id
