@@ -56,7 +56,7 @@
               assert= false $ message-action? :unknown-action
               assert= false $ message-action? $
                 fn ()
-                  hint-fn $ Fn
+                  fn-type $ Fn
                     -> $ JsNullish Number
                     :features :js-ffi
                   , nil
@@ -88,7 +88,7 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op (-> Unit) (:features :io :state)
                           -> Unit
                           :features :io :state
@@ -109,7 +109,7 @@
                   button
                     {} (:class-name css/button)
                       :on-click $ fn (e d!)
-                        hint-fn $ Fn respo.schema/RespoEvent
+                        fn-type $ Fn respo.schema/RespoEvent
                           Fn schema/Op (-> Unit) (:features :io :state)
                           -> Unit
                           :features :io :state
@@ -118,7 +118,7 @@
                 comp-messages messages
                   {} $ :bottom? false
                   fn (info d!)
-                    hint-fn $ Fn (Map Tag schema/MessageField)
+                    fn-type $ Fn (Map Tag schema/MessageField)
                       Fn schema/Op $ -> Unit
                       -> Unit
                     d! $ schema/Op :message/remove-one info
@@ -166,7 +166,7 @@
                       {} (:top |8px)
                         :transform $ str "|translate(0," (* idx 40) "|px)"
                     :on-click $ fn (e d!)
-                      hint-fn $ Fn respo.schema/RespoEvent
+                      fn-type $ Fn respo.schema/RespoEvent
                         Fn *dispatch-op $ -> Unit
                         -> Unit
                       on-remove!
@@ -259,7 +259,7 @@
               assert= ({})
                 message-style-of $ {} $ :style
                     fn ()
-                      hint-fn $ Fn
+                      fn-type $ Fn
                         -> $ JsNullish Number
                         :features :js-ffi
                       , nil
@@ -280,7 +280,7 @@
               assert= | $ message-text-of $ {}
                 :text $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -307,7 +307,7 @@
               assert= base $ with-present base :id None
               assert= base $ with-present base :id $ Some
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -344,10 +344,10 @@
                   {} (:position :fixed) (:top 0) (:right 0)
                 -> (message-entries messages)
                   sort $ fn (message m)
-                    hint-fn $ Fn (Map Tag schema/MessageField) (Map Tag schema/MessageField) (-> Number)
+                    fn-type $ Fn (Map Tag schema/MessageField) (Map Tag schema/MessageField) (-> Number)
                     - (message-time m) (message-time message)
                   map-indexed $ fn (idx message)
-                    hint-fn $ Fn Number (Map Tag schema/MessageField) (-> respo.schema/ChildPair)
+                    fn-type $ Fn Number (Map Tag schema/MessageField) (-> respo.schema/ChildPair)
                     keyed-component
                       read-coord-key $ match (get message :id)
                         (:some id)
@@ -396,7 +396,7 @@
           :code $ quote $ defn message-entries (messages)
             .to-list $ .to-set $ map (&map:vals messages)
               fn (message)
-                hint-fn $ Fn Entry $ -> (Map Tag schema/MessageField)
+                fn-type $ Fn Entry $ -> (Map Tag schema/MessageField)
                 decode-message-entry message
           :examples $ []
           :schema $ quote $ Fn (Map String Entry)
@@ -425,7 +425,7 @@
               assert= 0 $ message-time $ {}
                 :time $
                   fn ()
-                    hint-fn $ Fn
+                    fn-type $ Fn
                       -> $ JsNullish Number
                       :features :js-ffi
                     , nil
@@ -517,7 +517,7 @@
             let
                 store @*store
                 apply-action $ fn (action payload)
-                  hint-fn $ Fn Tag (Map Tag schema/MessageField) (-> schema/Store)
+                  fn-type $ Fn Tag (Map Tag schema/MessageField) (-> schema/Store)
                   .assoc store :messages $ update-messages (:messages store) action payload op-id op-time
               match op
                 (:message/create payload) (apply-action action/create payload)
@@ -683,7 +683,7 @@
                       (:ok m) m
                       (:err _) (raise "|respo-message expected a removal payload map")
                     non-falsey-option $ fn (opt)
-                      hint-fn $ Fn (Option schema/MessageField)
+                      fn-type $ Fn (Option schema/MessageField)
                         -> $ Option schema/MessageField
                       match opt
                         (:some value)
@@ -746,7 +746,7 @@
             %{} 'TestEntry (:name |falsey-token-removes-only-requested-id)
               :code $ quote $ let
                   check $ fn (token)
-                    hint-fn $ Fn schema/MessageField $ -> Unit
+                    fn-type $ Fn schema/MessageField $ -> Unit
                     let
                         messages $ {}
                           :a $ decode-map-as
