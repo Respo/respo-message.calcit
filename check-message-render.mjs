@@ -14,8 +14,8 @@ try {
   process.env.release = 'true';
   const load = name => import(pathToFileURL(join(output, `${name}.mjs`)).href);
   const c = await load('calcit.core');
-  const { comp_message, message_style_of } = await load('respo-message.comp.message');
-  const { comp_messages, message_entries } = await load('respo-message.comp.messages');
+  const { comp_message, message_style_of, css_message } = await load('respo-message.comp.message');
+  const { comp_messages, comp_messages_typed, message_entries } = await load('respo-message.comp.messages');
   const { update_messages } = await load('respo-message.updater');
   const { clear, create, remove_one, message_action_$q_ } = await load('respo-message.action');
   for (const action of [clear, create, remove_one]) assert.equal(message_action_$q_(action), true);
@@ -76,6 +76,59 @@ try {
   assert.doesNotMatch(html, /border-color:/);
   assert.throws(() => message_style_of(c._$n__$M_(css.style, c._$n__$M_(css.opacity, true))), /decode-map-as/);
   console.log('Checked inline styles preserve scalar/some/none rendering and reject Bool values.');
+
+  // #53: single-line ellipsis layout includes white-space: nowrap
+  const { _$starstyle_list_in_nodejs } = await load('respo.css');
+  const messageCssText = c.deref(_$starstyle_list_in_nodejs).join('\n');
+  assert.match(messageCssText, new RegExp(css_message));
+  assert.match(messageCssText, /white-space:\s*nowrap/);
+  assert.match(messageCssText, /text-overflow:\s*ellipsis/);
+  console.log('Message CSS includes white-space: nowrap for single-line ellipsis.');
+
+  // #88: comp-messages-typed delivers nominal RemoveEvent on click
+  const typedTags = c.init_tags(['token', 'click']);
+  const typedMessage = c._$n__$M_(t.id, 'typed-id', typedTags.token, 'typed-token', t.text, 'typed hello', t.time, 777);
+  const typedMessages = c._$n__$M_('typed-id', typedMessage);
+  const events = [];
+  const typedComp = comp_messages_typed(typedMessages, c._$n__$M_(), (ev, d) => {
+    events.push(ev);
+    d('removed');
+  });
+  const findClick = node => {
+    if (!node || typeof node !== 'object') return null;
+    if (node.event) {
+      const opt = c.get(node.event, typedTags.click);
+      if (opt && opt.tag === 'some') return opt.fields[0];
+    }
+    if (node.tree) return findClick(node.tree);
+    if (node.node) return findClick(node.node);
+    if (node.fields && node.fields.length > 0) {
+      for (const f of node.fields) {
+        const hit = findClick(f);
+        if (hit) return hit;
+      }
+    }
+    if (node.children) {
+      for (const child of c.listToArray(node.children)) {
+        const hit = findClick(child);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  };
+  const itemClick = findClick(typedComp);
+  assert.ok(itemClick, 'expected click handler on typed message');
+  const dispatched = [];
+  itemClick(null, op => dispatched.push(op));
+  assert.equal(events.length, 1);
+  assert.equal(dispatched[0], 'removed');
+  assert.equal(events[0].index, 0);
+  assert.equal(events[0].time, 777);
+  assert.equal(events[0].id.tag, 'some');
+  assert.equal(events[0].id.fields[0], 'typed-id');
+  assert.equal(events[0].token.tag, 'some');
+  assert.equal(events[0].token.fields[0], 'typed-token');
+  console.log('comp-messages-typed delivers nominal RemoveEvent with typed id and token.');
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }

@@ -198,6 +198,7 @@
               :text-align :left
               :overflow :hidden
               :text-overflow :ellipsis
+              :white-space :nowrap
               :max-width 320
               :cursor :pointer
               :transition-duration |400ms
@@ -380,6 +381,21 @@
             -> respo.schema/Component
             :generics Entry OptionValue R
             :open :decode
+        'comp-messages-typed $ %{} 'CodeEntry
+          :doc "|Typed Respo component that renders toast messages and delivers a nominal RemoveEvent (with typed :index, :time, :id, :token) to on-remove!."
+          :code $ quote $ defcomp comp-messages-typed (messages options on-remove!)
+            comp-messages messages options $ fn (info d!)
+              on-remove! (decode-remove-event info) d!
+          :examples $ [] $ quote
+            respo-message.comp.messages/comp-messages-typed ({})
+              {} $ :bottom? false
+              fn (event d!) &unit
+          :schema $ quote $ Fn (Map String Entry) (Map Tag OptionValue)
+            Fn schema/RemoveEvent
+              Fn *dispatch-op $ -> Unit
+              -> R
+            -> respo.schema/Component
+            :generics Entry OptionValue R
         'decode-message-entry $ %{} 'CodeEntry (:doc "|Validate one message entry map.")
           :code $ quote $ defn decode-message-entry (message)
             match
@@ -392,6 +408,70 @@
             -> $ Map Tag schema/MessageField
             :generics Entry
           :tags $ #{} :internal
+        'decode-optional-string $ %{} 'CodeEntry
+          :doc "|Decode an optional MessageField into Option String without unsafe coercion."
+          :code $ quote $ defn decode-optional-string (opt-field)
+            match opt-field
+              (:some v)
+                match (try-decode-map-as v String)
+                  (:ok s) (Some s)
+                  (:err _)
+                    match
+                      try-decode-map-as v $ Option String
+                      (:ok opt) opt
+                      (:err _) None
+              (:none) None
+          :examples $ []
+          :schema $ quote $ Fn (Option schema/MessageField)
+            -> $ Option String
+          :tags $ #{} :internal
+        'decode-remove-event $ %{} 'CodeEntry
+          :doc "|Decode a raw message removal payload map into a typed RemoveEvent struct."
+          :code $ quote $ defn decode-remove-event (info)
+            let
+                idx $ match (get info :index)
+                  (:some v)
+                    match (try-decode-map-as v Number)
+                      (:ok n) n
+                      (:err _) 0
+                  (:none) 0
+                ts $ message-time info
+                id $ decode-optional-string $ get info :id
+                tok $ decode-optional-string $ get info :token
+              schema/RemoveEvent :index idx :time ts :id id :token tok
+          :examples $ []
+          :schema $ quote $ Fn (Map Tag schema/MessageField) (-> schema/RemoveEvent)
+          :tests $ []
+            %{} 'TestEntry (:name |decodes-typed-id-and-token)
+              :code $ quote $ let
+                  raw $ decode-map-as
+                    {} (:index 2) (:time 1234) (:id |msg-1) (:token |tok-1)
+                    Map Tag schema/MessageField
+                  ev $ decode-remove-event raw
+                assert= 2 $ :index ev
+                assert= 1234 $ :time ev
+                assert= (Some |msg-1) (:id ev)
+                assert= (Some |tok-1) (:token ev)
+              :tags $ #{} :unit
+            %{} 'TestEntry (:name |handles-option-missing-and-legacy-fields)
+              :code $ quote $ let
+                  with-opt $ decode-map-as
+                    {} (:index 0) (:time 50)
+                      :id $ Some |opt-id
+                      :token None
+                    Map Tag schema/MessageField
+                  ev-opt $ decode-remove-event with-opt
+                  legacy $ decode-map-as
+                    {} (:id false) (:token 99)
+                    Map Tag schema/MessageField
+                  ev-legacy $ decode-remove-event legacy
+                assert= (Some |opt-id) (:id ev-opt)
+                assert= None $ :token ev-opt
+                assert= 0 $ :index ev-legacy
+                assert= 0 $ :time ev-legacy
+                assert= None $ :id ev-legacy
+                assert= None $ :token ev-legacy
+              :tags $ #{} :unit
         'message-entries $ %{} 'CodeEntry (:doc "|去重并校验消息条目为 map。")
           :code $ quote $ defn message-entries (messages)
             .to-list $ .to-set $ map (&map:vals messages)
@@ -616,8 +696,15 @@
             :message/create $ Map Tag MessageField
             :message/clear
             :message/remove-one $ Map Tag MessageField
-          :examples $ [] $ quote (%:: respo-message.schema/Op :message/clear)
+          :examples $ [] $ quote (respo-message.schema/Op :message/clear)
           :schema $ quote EnumDef
+        'RemoveEvent $ %{} 'CodeEntry
+          :doc "|Typed message removal event passed to comp-messages-typed callbacks."
+          :code $ quote $ defstruct RemoveEvent (:index Number) (:time Number)
+            :id $ Option String
+            :token $ Option String
+          :examples $ []
+          :schema $ quote StructDef
         'StateValue $ %{} 'CodeEntry
           :doc "|Recursive cursor values used by the message demo."
           :code $ quote $ defunion StateValue Bool Number String Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
@@ -646,19 +733,18 @@
                 :style $ {}
               Map Tag MessageField
           :examples $ []
-            quote $ &merge schema/message $ {} (:text |Hello) (:token |msg-1)
-            quote $ &merge schema/message $ {} (:text "|Error occurred")
-              :style $ {} $ :background-color (hsl 0 80 60)
+            quote $ merge respo-message.schema/message $ {} (:text |Hello) (:token |msg-1)
+            quote $ merge respo-message.schema/message $ {} (:text "|Error occurred")
+              :style $ {} $ :background-color (respo.util.format/hsl 0 80 60)
           :schema $ quote $ Map Tag MessageField
         'store $ %{} 'CodeEntry
           :doc "|Schema definition for the message store. Contains :messages (hashmap of messages by id) and :states (component states storage)."
           :code $ quote $ def store
             Store :messages ({}) :states $ {}
           :examples $ []
-            quote $ schema/store
-            quote $ &merge schema/store $ {}
-              :messages $ {} $ |msg-1
-                {} $ :text |Hello
+            quote $ assert= true $ empty? (:messages respo-message.schema/store)
+            quote $ .assoc respo-message.schema/store :messages $ {}
+              |msg-1 $ merge respo-message.schema/message $ {} (:text |Hello)
           :schema $ quote Store
       :ns $ %{} 'NsEntry (:doc |)
         :code $ quote $ ns respo-message.schema

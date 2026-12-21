@@ -64,6 +64,9 @@ jobs:
     - name: "run unit tests"
       run: yarn check:unit
 
+    - name: "check attached examples"
+      run: yarn check:examples
+
     - name: "check generated JavaScript message rendering"
       run: yarn check:render
 
