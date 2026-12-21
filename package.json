@@ -4,13 +4,14 @@
   "scripts": {
     "compile": "calcit calcit.cirru js",
     "check:unit": "calcit calcit.cirru test --tag unit --require-match --summary-only --format json",
+    "check:examples": "calcit calcit.cirru analyze check-examples --ns respo-message.schema && calcit calcit.cirru analyze check-examples --ns respo-message.action && calcit calcit.cirru analyze check-examples --ns respo-message.updater && calcit calcit.cirru analyze check-examples --ns respo-message.comp.messages --js",
     "check:deprecated": "calcit calcit.cirru analyze weak-types --only deprecated-call --summary-only --format json",
     "build": "yarn vite build",
     "dev": "yarn vite",
     "check:render": "node check-message-render.mjs"
   },
   "dependencies": {
-    "@calcit/procs": "0.69.1"
+    "@calcit/procs": "0.70.0"
   },
   "devDependencies": {
     "lorem-ipsum": "^2.0.8",
