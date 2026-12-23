@@ -3,9 +3,8 @@
   :about "|Machine-generated snapshot. Do not edit directly — changes will be overwritten. Use `calcit query` to inspect and `calcit edit`/`calcit tree` to modify. Run `calcit docs agents --contract` before mutations; use `--full` for first orientation or changed contract digest. Manual edits must follow format and schema conventions, then run `calcit edit format`."
   :package |respo-message
   :entries $ {} $ :default
-    {} (:description |) (:init-fn 'respo-message.main/main!) (:mode :js) (:reload-fn 'respo-message.main/reload!) (:target :browser)
-      :feature-policy $ {}
-      :modules $ [] |respo.calcit/ |respo-ui.calcit/ |js-ffi/
+    {} (:init-fn 'respo-message.main/main!) (:reload-fn 'respo-message.main/reload!) (:target :browser)
+      :modules $ []
       :type-slots $ {} $ :dispatch-op 'respo-message.schema/Op
   :files $ {}
     'respo-message.action $ %{} 'FileEntry
@@ -32,10 +31,9 @@
             quote $ assert= true $ .some? (get respo-message.action/dict :create)
             quote $ assert= 3 $ count respo-message.action/dict
           :schema $ quote $ Map Tag Tag
-        'gen-tag $ %{} 'CodeEntry (:doc |)
+        'gen-tag $ %{} 'CodeEntry
           :code $ quote $ defn gen-tag (x)
             to-tag $ str x |_GEN_ 0
-          :examples $ []
           :schema $ quote $ Fn String (-> Tag)
         'message-action? $ %{} 'CodeEntry
           :doc "|Predicate function to check if an operation is a message action. Returns true for create, clear, and remove-one actions."
@@ -70,11 +68,11 @@
             quote $ assert= true $ tag? respo-message.action/remove-one
             quote $ assert= true $ respo-message.action/message-action? respo-message.action/remove-one
           :schema $ quote Tag
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.action
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.action
     'respo-message.comp.container $ %{} 'FileEntry
       :defs $ {} $ 'comp-container
-        %{} 'CodeEntry (:doc |)
+        %{} 'CodeEntry
           :code $ quote $ defcomp comp-container (store)
             let
                 messages $ decode-map-as (:messages store)
@@ -125,26 +123,24 @@
                 if config/dev?
                   comp-inspect |messages messages $ {}
                   , nil
-          :examples $ []
           :schema $ quote $ Fn schema/Store (-> respo.schema/Component) (:features :js-ffi :state)
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.comp.container
-          :require
-            hsl.core :refer $ hsl
-            respo-ui.css :as css
-            respo.core :refer $ defcomp div span button <>
-            respo-ui.core :as ui
-            respo.comp.space :refer $ space-x
-            respo-message.comp.messages :refer $ comp-messages
-            respo-message.schema :as schema
-            |lorem-ipsum :as lorem-ipsum
-            respo-message.action :as action
-            respo.comp.inspect :refer $ comp-inspect
-            respo-message.config :as config
-            js-ffi.browser :as browser
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.comp.container $ :require
+          hsl.core :refer $ hsl
+          respo-ui.css :as css
+          respo.core :refer $ defcomp div span button <>
+          respo-ui.core :as ui
+          respo.comp.space :refer $ space-x
+          respo-message.comp.messages :refer $ comp-messages
+          respo-message.schema :as schema
+          |lorem-ipsum :as lorem-ipsum
+          respo-message.action :as action
+          respo.comp.inspect :refer $ comp-inspect
+          respo-message.config :as config
+          js-ffi.browser :as browser
     'respo-message.comp.message $ %{} 'FileEntry
       :defs $ {}
-        'comp-message $ %{} 'CodeEntry (:doc |)
+        'comp-message $ %{} 'CodeEntry
           :code $ quote $ defcomp comp-message (idx message options on-remove!)
             let
                 bottom? $ match (get options :bottom?)
@@ -177,14 +173,13 @@
                         , d!
                       , &unit
                   <> message-text
-          :examples $ []
           :schema $ quote $ Fn Number (Map Tag schema/MessageField) (Map Tag OptionValue)
             Fn (Map Tag schema/MessageField)
               Fn *dispatch-op $ -> Unit
               -> R
             -> respo.schema/Component
             :generics OptionValue R
-        'css-message $ %{} 'CodeEntry (:doc |)
+        'css-message $ %{} 'CodeEntry
           :code $ quote $ defstyle css-message
             {} $ |$0 $ {} (:position :absolute) (:right 8) (:height 32) (:line-height |32px) (:font-size 14)
               :background-color $ hsl 0 0 100
@@ -203,9 +198,8 @@
               :cursor :pointer
               :transition-duration |400ms
               :box-shadow $ str "|0px 0px 4px " $ hsl 0 0 10 0.1
-          :examples $ []
           :schema $ quote String
-        'effect-fade $ %{} 'CodeEntry (:doc |)
+        'effect-fade $ %{} 'CodeEntry
           :code $ quote $ defeffect effect-fade (message idx bottom?) (action el *local)
             let
                 dy $ if bottom? 0 $ * idx 40
@@ -234,7 +228,6 @@
                     fn () $ cloned .remove!
                     , 400
                 _ nil
-          :examples $ []
           :schema $ quote $ Fn MessageValue Number Bool (-> respo.schema/Effect) (:generics MessageValue) (:features :js-ffi)
         'message-style-of $ %{} 'CodeEntry
           :doc "|读取真实消息边界，保留缺省/nil 样式为空 Map，并校验键为 Tag、值为 StyleValue 或 Option StyleValue。"
@@ -246,7 +239,6 @@
                     decode-map-as present $ Map Tag respo-ui.schema/InlineStyleValue
                   (:none) ({})
               (:none) ({})
-          :examples $ []
           :schema $ quote $ Fn (Map Tag MessageValue)
             -> $ Map Tag respo-ui.schema/InlineStyleValue
             :generics MessageValue
@@ -273,7 +265,6 @@
                   (:ok s) s
                   (:err _) (str text)
               (:none) |
-          :examples $ []
           :schema $ quote $ Fn (Map Tag MessageValue) (-> String) (:generics MessageValue) (:open :decode)
           :tests $ [] $ %{} 'TestEntry (:name |normalizes-text-values)
             :code $ quote $ do
@@ -295,7 +286,6 @@
               (:some value)
                 if (nil? value) m $ assoc m k value
               (:none) m
-          :examples $ []
           :schema $ quote $ Fn (Map Tag V) Tag (Option V)
             -> $ Map Tag V
             :generics V
@@ -317,16 +307,15 @@
               assert= (assoc base :id false)
                 with-present base :id $ Some false
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.comp.message
-          :require
-            respo.core :refer $ defcomp div <> span defeffect
-            respo-ui.core :as ui
-            respo.util.format :refer $ hsl
-            respo-message.schema :as schema
-            respo.css :refer $ defstyle
-            js-ffi.browser :as browser
-            respo-message.comp.messages :refer $ message-time
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.comp.message $ :require
+          respo.core :refer $ defcomp div <> span defeffect
+          respo-ui.core :as ui
+          respo.util.format :refer $ hsl
+          respo-message.schema :as schema
+          respo.css :refer $ defstyle
+          js-ffi.browser :as browser
+          respo-message.comp.messages :refer $ message-time
     'respo-message.comp.messages $ %{} 'FileEntry
       :defs $ {}
         'comp-messages $ %{} 'CodeEntry
@@ -345,10 +334,8 @@
                   {} (:position :fixed) (:top 0) (:right 0)
                 -> (message-entries messages)
                   sort $ fn (message m)
-                    fn-type $ Fn (Map Tag schema/MessageField) (Map Tag schema/MessageField) (-> Number)
                     - (message-time m) (message-time message)
                   map-indexed $ fn (idx message)
-                    fn-type $ Fn Number (Map Tag schema/MessageField) (-> respo.schema/ChildPair)
                     keyed-component
                       read-coord-key $ match (get message :id)
                         (:some id)
@@ -403,7 +390,6 @@
               (:ok decoded) decoded
               (:err reason)
                 raise $ str "|respo-message expected each message as a map: " reason
-          :examples $ []
           :schema $ quote $ Fn Entry
             -> $ Map Tag schema/MessageField
             :generics Entry
@@ -421,7 +407,6 @@
                       (:ok opt) opt
                       (:err _) None
               (:none) None
-          :examples $ []
           :schema $ quote $ Fn (Option schema/MessageField)
             -> $ Option String
           :tags $ #{} :internal
@@ -439,7 +424,6 @@
                 id $ decode-optional-string $ get info :id
                 tok $ decode-optional-string $ get info :token
               schema/RemoveEvent :index idx :time ts :id id :token tok
-          :examples $ []
           :schema $ quote $ Fn (Map Tag schema/MessageField) (-> schema/RemoveEvent)
           :tests $ []
             %{} 'TestEntry (:name |decodes-typed-id-and-token)
@@ -478,7 +462,6 @@
               fn (message)
                 fn-type $ Fn Entry $ -> (Map Tag schema/MessageField)
                 decode-message-entry message
-          :examples $ []
           :schema $ quote $ Fn (Map String Entry)
             -> $ List $ Map Tag schema/MessageField
             :generics Entry
@@ -497,7 +480,6 @@
                   (:ok n) n
                   (:err _) 0
               (:none) 0
-          :examples $ []
           :schema $ quote $ Fn (Map Tag MessageValue) (-> Number) (:generics MessageValue)
           :tests $ [] $ %{} 'TestEntry (:name |defaults-non-numeric-time-to-zero)
             :code $ quote $ do
@@ -512,29 +494,26 @@
               assert= 0 $ message-time $ {} (:time |bad)
               assert= 0 $ message-time $ {}
             :tags $ #{} :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.comp.messages
-          :require
-            respo.core :refer $ defcomp keyed-> keyed-component div span <>
-            respo-message.comp.message :refer $ comp-message
-            respo.util.list :refer $ read-coord-key
-            respo-message.schema :as schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.comp.messages $ :require
+          respo.core :refer $ defcomp keyed-> keyed-component div span <>
+          respo-message.comp.message :refer $ comp-message
+          respo.util.list :refer $ read-coord-key
+          respo-message.schema :as schema
     'respo-message.config $ %{} 'FileEntry
       :defs $ {}
-        'cdn? $ %{} 'CodeEntry (:doc |)
+        'cdn? $ %{} 'CodeEntry
           :code $ quote $ def cdn? (detect-cdn?)
-          :examples $ []
           :schema $ quote Bool
-        'detect-cdn? $ %{} 'CodeEntry (:doc |)
+        'detect-cdn? $ %{} 'CodeEntry
           :code $ quote $ defn detect-cdn? ()
             cond
                 calcit.js/exists? js/window
                 , false
               (calcit.js/exists? js/process) (&= |true js/process.env.cdn)
               true false
-          :examples $ []
           :schema $ quote $ Fn (-> Bool) (:features :js-ffi)
-        'detect-dev? $ %{} 'CodeEntry (:doc |)
+        'detect-dev? $ %{} 'CodeEntry
           :code $ quote $ defn detect-dev? ()
             let
                 debug? false
@@ -544,26 +523,22 @@
                 (calcit.js/exists? js/process)
                   not $ &= |true js/process.env.release
                 true true
-          :examples $ []
           :schema $ quote $ Fn (-> Bool) (:features :js-ffi)
-        'dev? $ %{} 'CodeEntry (:doc |)
+        'dev? $ %{} 'CodeEntry
           :code $ quote $ def dev? (detect-dev?)
-          :examples $ []
           :schema $ quote Bool
-        'site $ %{} 'CodeEntry (:doc |)
+        'site $ %{} 'CodeEntry
           :code $ quote $ def site
             {} (:dev-ui |http://localhost:8100/main-fonts.css) (:release-ui |http://cdn.tiye.me/favored-fonts/main-fonts.css) (:cdn-url |http://cdn.tiye.me/respo-message/) (:title |Message) (:icon |http://cdn.tiye.me/logo/respo.png) (:storage-key |respo-message)
-          :examples $ []
           :schema $ quote $ Map Tag String
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.config
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.config
     'respo-message.main $ %{} 'FileEntry
       :defs $ {}
-        '*store $ %{} 'CodeEntry (:doc |)
+        '*store $ %{} 'CodeEntry
           :code $ quote $ defref *store schema/store
-          :examples $ []
           :schema $ quote $ Ref schema/Store
-        'dispatch! $ %{} 'CodeEntry (:doc |)
+        'dispatch! $ %{} 'CodeEntry
           :code $ quote $ defn dispatch! (op)
             when config/dev? $ println |Dispatch: op
             let
@@ -572,9 +547,8 @@
               reset! *store $ next-store-of op op-id op-time
               render-app! render!
               , &unit
-          :examples $ []
           :schema $ quote $ Fn schema/Op (-> Unit) (:features :io :js-ffi :state)
-        'main! $ %{} 'CodeEntry (:doc |)
+        'main! $ %{} 'CodeEntry
           :code $ quote $ defn main! ()
             println "|Running mode:" $ if config/dev? |dev |release
             render-app! render!
@@ -585,14 +559,12 @@
               , 0
             println "|app started!"
             , &unit
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'mount-target $ %{} 'CodeEntry (:doc |)
+        'mount-target $ %{} 'CodeEntry
           :code $ quote $ defn mount-target ()
             .unwrap $ dom/query-selector |.app
-          :examples $ []
           :schema $ quote $ Fn (-> respo.dom/DomElement) (:features :js-ffi)
-        'next-store-of $ %{} 'CodeEntry (:doc |)
+        'next-store-of $ %{} 'CodeEntry
           :code $ quote $ defn next-store-of (op op-id op-time)
             let
                 store @*store
@@ -609,7 +581,6 @@
                     respo.cursor/update-state-tree (:states store) cursor state
                     Map respo.schema/CoordKey schema/StateValue
                 _ $ do (eprintln "|Unhandled operation:" op) store
-          :examples $ []
           :schema $ quote $ Fn schema/Op String Number (-> schema/Store) (:features :io :js-ffi :state)
           :tests $ []
             %{} 'TestEntry (:name |clear-without-payload)
@@ -649,18 +620,16 @@
                     , |id-states 1
                   [] :panel :data
               :tags $ #{} :fast :unit
-        'reload! $ %{} 'CodeEntry (:doc |)
+        'reload! $ %{} 'CodeEntry
           :code $ quote $ defn reload! () (clear-cache!) (render-app! render!) (println "|Code update.")
             dispatch! $ schema/Op :message/create $ {}
               :text $
                 js-cast lorem-ipsum/loremIpsum $ Fn $ -> String
-          :examples $ []
           :schema $ quote $ Fn (-> Unit) (:features :io :js-ffi :state)
-        'render-app! $ %{} 'CodeEntry (:doc |)
+        'render-app! $ %{} 'CodeEntry
           :code $ quote $ defn render-app! (renderer)
             renderer (mount-target) (comp-container @*store)
               fn (op) (dispatch! op)
-          :examples $ []
           :schema $ quote $ Fn
             Fn (JsNullish respo.dom/DomElement) respo.schema/Component
               Fn schema/Op (-> Unit) (:features :io :state)
@@ -668,26 +637,24 @@
               :features :io :js-ffi :state
             -> Unit
             :features :io :js-ffi :state
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.main
-          :require
-            respo.core :refer $ render! clear-cache!
-            respo.cursor :refer $ update-states
-            respo.util.format :refer $ mute-element
-            respo-message.comp.container :refer $ comp-container
-            respo-message.schema :as schema
-            |lorem-ipsum :as lorem-ipsum
-            respo-message.updater :refer $ update-messages
-            respo-message.action :as action
-            respo-message.config :as config
-            js-ffi.browser :as browser
-            js-ffi.shared :as shared
-            respo.ffi.browser :as dom
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.main $ :require
+          respo.core :refer $ render! clear-cache!
+          respo.cursor :refer $ update-states
+          respo.util.format :refer $ mute-element
+          respo-message.comp.container :refer $ comp-container
+          respo-message.schema :as schema
+          |lorem-ipsum :as lorem-ipsum
+          respo-message.updater :refer $ update-messages
+          respo-message.action :as action
+          respo-message.config :as config
+          js-ffi.browser :as browser
+          js-ffi.shared :as shared
+          respo.ffi.browser :as dom
     'respo-message.schema $ %{} 'FileEntry
       :defs $ {}
-        'MessageField $ %{} 'CodeEntry (:doc |)
+        'MessageField $ %{} 'CodeEntry
           :code $ quote $ defunion MessageField Bool Number String Tag (List MessageField) (Map Tag respo-ui.schema/InlineStyleValue) (Option String)
-          :examples $ []
           :schema $ quote UnionDef
         'Op $ %{} 'CodeEntry
           :doc "|Dispatch Op of the message demo, bound to the :dispatch-op type slot. Message actions carry an optional payload map; :states carries the Respo cursor update."
@@ -703,26 +670,22 @@
           :code $ quote $ defstruct RemoveEvent (:index Number) (:time Number)
             :id $ Option String
             :token $ Option String
-          :examples $ []
           :schema $ quote StructDef
         'StateValue $ %{} 'CodeEntry
           :doc "|Recursive cursor values used by the message demo."
           :code $ quote $ defunion StateValue Bool Number String Tag (List StateValue) (Map respo.schema/CoordKey StateValue)
-          :examples $ []
           :schema $ quote UnionDef
-        'Store $ %{} 'CodeEntry (:doc |)
+        'Store $ %{} 'CodeEntry
           :code $ quote $ defstruct Store
             :messages $ Map respo.schema/CoordKey $ Map Tag MessageField
             :states $ Map respo.schema/CoordKey StateValue
-          :examples $ []
           :schema $ quote StructDef
-        'default-message $ %{} 'CodeEntry (:doc |)
+        'default-message $ %{} 'CodeEntry
           :code $ quote $ defn default-message ()
             decode-map-as
               {} (:id None) (:token None) (:text |) (:time 0)
                 :style $ {}
               Map Tag respo-message.schema/MessageField
-          :examples $ []
           :schema $ quote $ Fn
             -> $ Map Tag MessageField
         'message $ %{} 'CodeEntry
@@ -746,8 +709,8 @@
             quote $ .assoc respo-message.schema/store :messages $ {}
               |msg-1 $ merge respo-message.schema/message $ {} (:text |Hello)
           :schema $ quote Store
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.schema
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.schema
     'respo-message.updater $ %{} 'FileEntry
       :defs $ {} $ 'update-messages
         %{} 'CodeEntry
@@ -852,6 +815,5 @@
                 check None
                 check false
               :tags $ #{} :fast :unit
-      :ns $ %{} 'NsEntry (:doc |)
-        :code $ quote $ ns respo-message.updater
-          :require (respo-message.schema :as schema) (respo-message.action :as action)
+      :ns $ %{} 'NsEntry $ :code
+        quote $ ns respo-message.updater $ :require (respo-message.schema :as schema) (respo-message.action :as action)
