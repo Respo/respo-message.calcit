@@ -5,7 +5,7 @@
 
 Demo http://repo.respo-mvc.org/message.calcit/
 
-Browse source in [Calcit Viewer](https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-message.calcit).
+Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-message.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
 ### 0.4.20
 
