@@ -10,9 +10,6 @@
     "dev": "yarn vite",
     "check:render": "node check-message-render.mjs"
   },
-  "dependencies": {
-    "@calcit/procs": "0.78.0"
-  },
   "devDependencies": {
     "lorem-ipsum": "^2.0.8",
     "vite": "8.3.1"
