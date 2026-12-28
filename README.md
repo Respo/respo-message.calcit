@@ -7,6 +7,13 @@ Demo http://repo.respo-mvc.org/message.calcit/
 
 Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-message.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
+### 0.5.0
+
+升级到 Respo `0.21.0`、Respo UI `0.17.0` 与 `js-ffi` `0.2.55`，新增 `respo-message.core` 多态 Toast/Messages Hook（实现 `respo.hooks/RespoPlugin` 与 `ToastHookOps`），同时 100% 保持既有 `comp-messages`、`comp-messages-typed`、`update-messages` 与 `respo-message.action` 向后兼容：
+
+- 名义数据与配置：`ToastItem`（`:id String`、`:text String`、`:kind Tag`、`:created-at Number`）与 `ToastOptions`（实现 `Emptyable` 与 `ToastOptionsOps`：`toast-options`、`.with-bottom`、`.with-right`、`.with-max-items`）。
+- 多态插件句柄：`ToastHook` 实现 `respo.hooks/RespoPlugin`（`.ui`）与 `ToastHookOps`（`.items`、`.count`、`.toast-count`、`.push!`、`.info!`、`.warn!`、`.error!`、`.remove!`、`.clear!`），提供 `use-toast (states opts)` 与别名 `use-messages (states opts)`，配合 `respo.hooks/bind-states-op` 在纯 `static-core` 和无头测试（`HookSandbox`）中确定性生成 ID 并渲染可点击关闭的提示栈。
+
 ### 0.4.20
 
 配对 Calcit / `@calcit/procs` 0.62.0-alpha.6、Respo 0.20.13、UI 0.16.15 和 JS-FFI 0.2.44。公开消息接口、旧值兼容及行为保持；升级后请重新安装依赖并生成 JS。
@@ -135,6 +142,29 @@ Demo 一处旧 `=< 16 nil` 改为同宽 `space-x 16`，官方 CLI 反向恢复�
 不再复制或改写 Snapshot、注入测试 helper，也不修改 reload 入口。
 
 ### Usages
+
+#### Polymorphic `use-toast` / `use-messages` Hook (`0.5.0+`)
+
+```cirru.no-check
+ns app.comp.container
+  :require
+    respo.core :refer $ defcomp div button <> >>
+    respo.hooks :refer $ bind-states-op RespoPlugin
+    respo-message.core :refer $ toast-options use-toast ToastOptionsOps ToastHookOps
+
+defcomp comp-panel (states)
+  let
+      toast $ use-toast (>> states :toasts)
+        -> (toast-options) (.with-bottom true) (.with-max-items 5)
+    div ({})
+      button
+        {} $ :on-click $ fn (_e d!)
+          .info! toast "|Saved successfully" d!
+        <> "|Notify"
+      .ui toast
+```
+
+#### Classic Store-Driven `comp-messages`
 
 Public APIs:
 

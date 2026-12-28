@@ -129,6 +129,59 @@ try {
   assert.equal(events[0].token.tag, 'some');
   assert.equal(events[0].token.fields[0], 'typed-token');
   console.log('comp-messages-typed delivers nominal RemoveEvent with typed id and token.');
+
+  // 0.5.0: polymorphic use-toast / use-messages RespoPlugin hook
+  const { bind_states_op, clear_all_ephemeral_refs$bang } = await load('respo.hooks');
+  const { update_state_tree } = await load('respo.cursor');
+  const { make_states_op } = await load('respo-message.schema');
+  const {
+    toast_options,
+    use_toast,
+    use_messages,
+    ToastHook_RespoPlugin$impl$ui,
+    ToastHook_ToastHookOps$impl$count,
+    ToastHook_ToastHookOps$impl$info$bang,
+    ToastHook_ToastHookOps$impl$warn$bang,
+    ToastHook_ToastHookOps$impl$error$bang,
+    ToastOptions_ToastOptionsOps$impl$with_bottom,
+    ToastOptions_ToastOptionsOps$impl$with_right,
+    ToastOptions_ToastOptionsOps$impl$with_max_items,
+  } = await load('respo-message.core');
+  clear_all_ephemeral_refs$bang();
+  let statesTree = c._$n__$M_();
+  const applyOp = op => {
+    assert.equal(op.tag, 'states');
+    statesTree = update_state_tree(statesTree, op.fields[0], op.fields[1]);
+  };
+  let opts = toast_options();
+  opts = ToastOptions_ToastOptionsOps$impl$with_bottom(opts, true);
+  opts = ToastOptions_ToastOptionsOps$impl$with_right(opts, false);
+  opts = ToastOptions_ToastOptionsOps$impl$with_max_items(opts, 2);
+
+  let hook = use_toast(bind_states_op(statesTree, make_states_op), opts);
+  ToastHook_ToastHookOps$impl$info$bang(hook, 'First toast', applyOp);
+  hook = use_toast(bind_states_op(statesTree, make_states_op), opts);
+  ToastHook_ToastHookOps$impl$warn$bang(hook, 'Second toast', applyOp);
+  hook = use_toast(bind_states_op(statesTree, make_states_op), opts);
+  ToastHook_ToastHookOps$impl$error$bang(hook, 'Third toast', applyOp);
+  hook = use_messages(bind_states_op(statesTree, make_states_op), opts);
+  assert.equal(ToastHook_ToastHookOps$impl$count(hook), 2);
+
+  const pluginUi = ToastHook_RespoPlugin$impl$ui(hook);
+  const pluginHtml = make_string(pluginUi);
+  assert.doesNotMatch(pluginHtml, /First toast/);
+  assert.match(pluginHtml, /Second toast/);
+  assert.match(pluginHtml, /Third toast/);
+  assert.match(pluginHtml, /bottom:0/);
+  assert.match(pluginHtml, /left:0/);
+
+  const toastClick = findClick(pluginUi);
+  assert.ok(toastClick, 'expected click handler on rendered ToastHook .ui item');
+  toastClick(null, applyOp);
+  hook = use_toast(bind_states_op(statesTree, make_states_op), opts);
+  assert.equal(ToastHook_ToastHookOps$impl$count(hook), 1);
+  clear_all_ephemeral_refs$bang();
+  console.log('use-toast / use-messages RespoPlugin renders stack, trims max-items, and removes on click.');
 } finally {
   await rm(scratch, { recursive: true, force: true });
 }

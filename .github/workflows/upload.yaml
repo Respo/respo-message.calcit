@@ -33,10 +33,10 @@ jobs:
         corepack prepare yarn@4.18.0 --activate
         yarn --version
 
-    - uses: calcit-lang/setup-calcit@v1.6.1
+    - uses: calcit-lang/setup-calcit@v1.7.0
       with:
         tools: calcit,caps
-        caps-version: "0.3.0"
+        caps-version: "0.3.1"
         deps-file: deps.cirru
 
     - name: "install and compile"
@@ -49,11 +49,11 @@ jobs:
         caps --strict --ci
         yarn install --immutable
         caps verify --toolchain
-        calcit --check-only --all-defs
+        calcit --check-only --all-defs --include-tests
         calcit fix --workflow strict --verify --format json | jq -e 'if .data.workflow.status == "passed" and .diagnostics == [] then true else ., false end'
         yarn check:examples
         calcit js
-        calcit --check-only --ns 'respo-message.$meta' --ns respo-message.action --ns respo-message.comp.container --ns respo-message.comp.message --ns respo-message.comp.messages --ns respo-message.config --ns respo-message.main --ns respo-message.schema --ns respo-message.updater --summary-only
+        calcit --check-only --ns 'respo-message.$meta' --ns respo-message.action --ns respo-message.comp.container --ns respo-message.comp.message --ns respo-message.comp.messages --ns respo-message.config --ns respo-message.core --ns respo-message.main --ns respo-message.schema --ns respo-message.updater --summary-only
 
     - name: "check canonical source and type diagnostics"
       run: |
