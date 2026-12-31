@@ -7,6 +7,17 @@ Demo http://repo.respo-mvc.org/message.calcit/
 
 Browse source in <a href="https://repo.calcit-lang.org/calcit-viewer/?repo=Respo/respo-message.calcit" target="_blank" rel="noopener noreferrer">Calcit Viewer</a>.
 
+### 0.5.1
+
+升级到 Calcit `>=0.80.8`、Respo `0.22.1`、Respo UI `0.19.0` 与 `js-ffi` `0.2.59`，对齐 `Fn` 副作用声明（`:io`、`:state`、`:js-ffi`），并修复消息去重、VDOM key 冲突、z-index 层级、暗色模式变量与 Toast 自动消失及顶层 Portal：
+
+- 修复 `message-entries` 误用 `.to-set` 静默丢弃相同文本/字段的独立消息以及丢失确定性顺序的问题，保持为按 `:time`（配合 `:id` 与键名确定性平局决胜）稳定排序的 `List`，并在 `:time` 缺失或非法时通过 `respo.schema/warn-log!` 告警。
+- 修复 `comp-messages` 在 `:id` 缺失、空字符串、`nil` 或 `false` 时回退到空 key `""` 引发 VDOM key 冲突的问题，改为告警并生成唯一回退键 `msg-fallback-<idx>`。
+- 修复 `respo-message.updater/update-messages` 在 `remove-one` 收到无效或未匹配 `:id` 时静默无操作的问题，改为通过 `respo.schema/warn-log!` 明确告警。
+- 修复 `respo-message.comp.message/effect-fade` 在挂载后写入 `zIndex = "-1"` 导致消息落入页面内容下方的缺陷。
+- `ToastOptions` 与 `ToastOptionsOps` 新增 `:duration-ms`（`.with-duration-ms` / `.with-auto-dismiss`，由 `effect-toast-auto-dismiss` 通过 `browser/set-timeout!` 调度并在 `:update` / `:unmount` 时调用 `browser/clear-timeout!` 清理）以及 `:portal?`（`.with-portal`，通过 `respo.core/create-portal` 挂载至 `"body"` 脱离 `overflow: hidden` 容器）。
+- 更新 `css-message` 与 `css-toast-*` 使用 `var(--rui-color-surface, ...)`、`var(--rui-color-text, ...)`、`var(--rui-color-border, ...)` 及语义色变量，保留浅色回退并自动适配暗色模式。
+
 ### 0.5.0
 
 升级到 Respo `0.21.0`、Respo UI `0.17.0` 与 `js-ffi` `0.2.55`，新增 `respo-message.core` 多态 Toast/Messages Hook（实现 `respo.hooks/RespoPlugin` 与 `ToastHookOps`），同时 100% 保持既有 `comp-messages`、`comp-messages-typed`、`update-messages` 与 `respo-message.action` 向后兼容：
